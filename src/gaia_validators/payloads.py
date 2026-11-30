@@ -243,8 +243,8 @@ class HealthDataPayload(BaseModel[HealthDataPayloadDict], EcosystemPayload):
 class TurnActuatorPayloadDict(TypedDict):
     """Cf. related BaseModel."""
     ecosystem_uid: str
-    actuator: HardwareType
-    group: NotRequired[str]
+    actuator: NotRequired[HardwareType]
+    group: str
     mode: ActuatorModePayload
     level: NotRequired[float]
     countdown: NotRequired[float]
@@ -264,8 +264,8 @@ class TurnActuatorPayload(BaseModel[TurnActuatorPayloadDict]):
     :arg countdown: the delay before which to change mode.
     """
     ecosystem_uid: str
-    actuator: HardwareType
-    group: str = Field(default_factory=lambda data: data["actuator"].name)
+    actuator: HardwareType = HardwareType.actuator
+    group: str
     mode: ActuatorModePayload = ActuatorModePayload.automatic
     level: float = Field(default=100.0, ge=0.0, le=100.0)
     countdown: float = Field(default=0.0, ge=0.0)
