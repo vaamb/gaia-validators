@@ -222,21 +222,34 @@ class TestClamps(TestCase):
             )
 
     def test_turn_actuator(self):
+        # Valid baseline: the failures below must come from the bad field only
+        gv.TurnActuatorPayload(
+            ecosystem_uid="ecosystem_uid",
+            actuator="actuator",
+            group="group",
+        )
+
         with self.assertRaises(ValidationError):
             gv.TurnActuatorPayload(
+                ecosystem_uid="ecosystem_uid",
                 actuator="actuator",
+                group="group",
                 level=-1.0,
             )
 
         with self.assertRaises(ValidationError):
             gv.TurnActuatorPayload(
+                ecosystem_uid="ecosystem_uid",
                 actuator="actuator",
+                group="group",
                 level=101.0,
             )
 
         with self.assertRaises(ValidationError):
             gv.TurnActuatorPayload(
+                ecosystem_uid="ecosystem_uid",
                 actuator="actuator",
+                group="group",
                 countdown=-1.0,
             )
 

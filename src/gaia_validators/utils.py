@@ -1,7 +1,7 @@
 from datetime import date, datetime, time, timedelta, timezone
 from math import acos, asin, cos, pi, sin
 
-from typing import overload
+from typing import Any, Mapping, overload
 
 from pydantic.json_schema import models_json_schema
 
@@ -24,7 +24,7 @@ def to_identified(config: AnonymousPlantConfigDict, identifier: dict[str, str]) 
 @overload
 def to_identified(config: AnonymousWeatherConfigDict, identifier: dict[str, str]) -> WeatherConfigDict: ...
 
-def to_identified(config: dict, identifier: dict[str, str]) -> dict:
+def to_identified(config: Mapping[str, Any], identifier: dict[str, str]) -> Mapping[str, Any]:
     return {**identifier, **config}
 
 
@@ -40,7 +40,7 @@ def to_anonymous(config: PlantConfigDict, identifier: str) -> AnonymousPlantConf
 @overload
 def to_anonymous(config: WeatherConfigDict, identifier: str) -> AnonymousWeatherConfigDict: ...
 
-def to_anonymous(config: dict, identifier: str) -> dict:
+def to_anonymous(config: Mapping[str, Any], identifier: str) -> Mapping[str, Any]:
     return {k: v for k, v in config.items() if k != identifier}
 
 

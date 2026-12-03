@@ -16,7 +16,7 @@ from typing import (
     Type,
     TypeAlias,
     TypedDict,
-    TypeVar,
+    TYPE_CHECKING,
 )
 
 from pydantic import (
@@ -28,15 +28,18 @@ from pydantic_core import core_schema, PydanticUseDefault
 
 
 if sys.version_info >= (3, 13):
-    from typing import TypeIs
+    # `typing.TypeVar` only supports `default` from Python 3.13
+    from typing import TypeIs, TypeVar
 else:
-    from typing_extensions import TypeIs
+    from typing_extensions import TypeIs, TypeVar
 
 
 PARAMETER_NAME_MAX_LENGTH: int = 24
 
 T = TypeVar("T", bound=Enum)
-DictT = TypeVar("DictT")
+# Covariant so that a model parametrized with a sub-TypedDict of its parent's dict
+#  remains a subtype of its parent model
+DictT = TypeVar("DictT", covariant=True)
 
 
 def safe_enum_from_name(enum: Type[T], name: str | T) -> T:
@@ -77,8 +80,8 @@ class LaxBaseModel(_BaseModel, Generic[DictT]):
         populate_by_name=True,
     )
 
-    def model_dump(self, **kwargs) -> DictT:
-        return super().model_dump(**kwargs)  # type: ignore[return-value]
+    if TYPE_CHECKING:
+        def model_dump(self, **kwargs) -> DictT: ... # ty: ignore[incompatible-method-override]
 
 
 class BaseModel(_BaseModel, Generic[DictT]):
@@ -88,8 +91,8 @@ class BaseModel(_BaseModel, Generic[DictT]):
         populate_by_name=True,
     )
 
-    def model_dump(self, **kwargs) -> DictT:
-        return super().model_dump(**kwargs)  # type: ignore[return-value]
+    if TYPE_CHECKING:
+        def model_dump(self, **kwargs) -> DictT: ...  # ty: ignore[incompatible-method-override]
 
 
 class Empty:
@@ -298,7 +301,7 @@ class ManagementConfig(BaseModel[ManagementConfigDict]):
         if isinstance(flag, int):
             flag = ManagementFlags(flag)
         payload = {management.name: True for management in flag}
-        return cls(**payload)  # type: ignore
+        return cls(**payload)
 
 
 # Actuator
@@ -382,7 +385,13 @@ class ChaosConfigDict(TypedDict):
     intensity: float
 
 
-class ChaosConfig(BaseModel[ChaosConfigDict]):
+_ChaosConfigDictT = TypeVar(
+    "_ChaosConfigDictT",
+    bound=ChaosConfigDict, default=ChaosConfigDict, covariant=True,
+)
+
+
+class ChaosConfig(BaseModel[_ChaosConfigDictT]):
     """Chaos parameters.
 
     :arg frequency: the average delay between two chaotic events. If set to 0,
@@ -420,7 +429,7 @@ class ChaosParametersDict(ChaosConfigDict):
     time_window: TimeWindow | TimeWindowDict
 
 
-class ChaosParameters(BaseModel[ChaosParametersDict], ChaosConfig):
+class ChaosParameters(ChaosConfig[ChaosParametersDict]):
     time_window: TimeWindow = Field(default_factory=TimeWindow)
 
 
@@ -430,7 +439,13 @@ class NycthemeralSpanConfigDict(TypedDict):
     night: time
 
 
-class NycthemeralSpanConfig(BaseModel[NycthemeralSpanConfigDict]):
+_NycthemeralSpanConfigDictT = TypeVar(
+    "_NycthemeralSpanConfigDictT",
+    bound=NycthemeralSpanConfigDict, default=NycthemeralSpanConfigDict, covariant=True,
+)
+
+
+class NycthemeralSpanConfig(BaseModel[_NycthemeralSpanConfigDictT]):
     """Info about the day and night times.
 
     Used by Gaia ecosystems configuration file.
@@ -472,7 +487,13 @@ class NycthemeralCycleConfigDict(TypedDict):
 SkyConfigDict = NycthemeralCycleConfigDict
 
 
-class NycthemeralCycleConfig(BaseModel[NycthemeralCycleConfigDict], NycthemeralSpanConfig):
+_NycthemeralCycleConfigDictT = TypeVar(
+    "_NycthemeralCycleConfigDictT",
+    bound=NycthemeralCycleConfigDict, default=NycthemeralCycleConfigDict, covariant=True,
+)
+
+
+class NycthemeralCycleConfig(NycthemeralSpanConfig[_NycthemeralCycleConfigDictT]):
     """An augmented version of `DayConfig` with the light method added.
 
     Used by Gaia ecosystems configuration file.
@@ -542,7 +563,7 @@ class ActuatorCouple(BaseModel[ActuatorCoupleDict]):
     increase: str | None
     decrease: str | None
 
-    def __iter__(self) -> Iterator[str | None]:
+    def __iter__(self) -> Iterator[str | None]:  # ty: ignore[incompatible-method-override]
         return iter((self.increase, self.decrease))
 
     def items(self) -> ItemsView[str, str | None]:
@@ -578,7 +599,13 @@ class AnonymousClimateConfigDict(TypedDict):
     linked_measure: NotRequired[str | None]
 
 
-class AnonymousClimateConfig(BaseModel[AnonymousClimateConfigDict]):
+_AnonymousClimateConfigDictT = TypeVar(
+    "_AnonymousClimateConfigDictT",
+    bound=AnonymousClimateConfigDict, default=AnonymousClimateConfigDict, covariant=True,
+)
+
+
+class AnonymousClimateConfig(BaseModel[_AnonymousClimateConfigDictT]):
     """Configuration for controlling one climatic parameter.
 
     Used by Gaia in the ecosystems configuration file.
@@ -611,7 +638,7 @@ class ClimateConfigDict(AnonymousClimateConfigDict):
     parameter: ClimateParameter
 
 
-class ClimateConfig(BaseModel[ClimateConfigDict], AnonymousClimateConfig):
+class ClimateConfig(AnonymousClimateConfig[ClimateConfigDict]):
     """Configuration info for a single climate parameter.
 
     Used by Ouranos.
@@ -638,7 +665,13 @@ class AnonymousWeatherConfigDict(TypedDict):
     linked_actuator: NotRequired[str | None]
 
 
-class AnonymousWeatherConfig(BaseModel[AnonymousWeatherConfigDict]):
+_AnonymousWeatherConfigDictT = TypeVar(
+    "_AnonymousWeatherConfigDictT",
+    bound=AnonymousWeatherConfigDict, default=AnonymousWeatherConfigDict, covariant=True,
+)
+
+
+class AnonymousWeatherConfig(BaseModel[_AnonymousWeatherConfigDictT]):
     """Configuration for controlling one weather parameter.
 
     Used by Gaia in the ecosystems configuration file.
@@ -659,7 +692,7 @@ class WeatherConfigDict(AnonymousWeatherConfigDict):
     parameter: WeatherParameter
 
 
-class WeatherConfig(BaseModel[WeatherConfigDict], AnonymousWeatherConfig):
+class WeatherConfig(AnonymousWeatherConfig[WeatherConfigDict]):
     """Configuration info for a single weather parameter.
 
     Used by Ouranos.
@@ -721,7 +754,13 @@ class AnonymousHardwareConfigDict(TypedDict):
     multiplexer_model: NotRequired[str | None]
 
 
-class AnonymousHardwareConfig(BaseModel[AnonymousHardwareConfigDict]):
+_AnonymousHardwareConfigDictT = TypeVar(
+    "_AnonymousHardwareConfigDictT",
+    bound=AnonymousHardwareConfigDict, default=AnonymousHardwareConfigDict, covariant=True,
+)
+
+
+class AnonymousHardwareConfig(BaseModel[_AnonymousHardwareConfigDictT]):
     """Configuration info for a single unidentified piece of hardware.
 
     Used by Gaia in the ecosystems configuration file.
@@ -821,7 +860,7 @@ class HardwareConfigDict(AnonymousHardwareConfigDict):
     uid: str
 
 
-class HardwareConfig(BaseModel[HardwareConfigDict], AnonymousHardwareConfig):
+class HardwareConfig(AnonymousHardwareConfig[HardwareConfigDict]):
     """Configuration info for a single piece of hardware.
 
     Used by Ouranos.
@@ -837,7 +876,13 @@ class AnonymousPlantConfigDict(TypedDict):
     hardware: NotRequired[list[str]]
 
 
-class AnonymousPlantConfig(BaseModel[AnonymousPlantConfigDict]):
+_AnonymousPlantConfigDictT = TypeVar(
+    "_AnonymousPlantConfigDictT",
+    bound=AnonymousPlantConfigDict, default=AnonymousPlantConfigDict, covariant=True,
+)
+
+
+class AnonymousPlantConfig(BaseModel[_AnonymousPlantConfigDictT]):
     name: str
     species: str | None = None
     sowing_date: datetime | None = None
@@ -864,7 +909,7 @@ class PlantConfigDict(AnonymousPlantConfigDict):
     uid: str
 
 
-class PlantConfig(BaseModel[PlantConfigDict], AnonymousPlantConfig):
+class PlantConfig(AnonymousPlantConfig[PlantConfigDict]):
     uid: str
 
 
@@ -968,7 +1013,13 @@ class LightingHoursDict(TypedDict):
     evening_end: time | str
 
 
-class LightingHours(BaseModel[LightingHoursDict]):
+_LightingHoursDictT = TypeVar(
+    "_LightingHoursDictT",
+    bound=LightingHoursDict, default=LightingHoursDict, covariant=True,
+)
+
+
+class LightingHours(BaseModel[_LightingHoursDictT]):
     """Information about the lighting hours.
 
     :arg morning_start: time at which the lighting starts in the morning.
@@ -997,7 +1048,7 @@ class LightDataDict(LightingHoursDict):
     method: LightMethod
 
 
-class LightData(BaseModel[LightDataDict], LightingHours):
+class LightData(LightingHours[LightDataDict]):
     """An augmented version of `LightingHours` with the light method added.
 
     Used by Gaia.
@@ -1023,7 +1074,10 @@ class NycthemeralCycleInfoDict(NycthemeralCycleConfigDict, LightingHoursDict):
     """Cf. related BaseModel."""
 
 
-class NycthemeralCycleInfo(BaseModel[NycthemeralCycleInfoDict], LightingHours, NycthemeralCycleConfig):
+class NycthemeralCycleInfo(
+        LightingHours[NycthemeralCycleInfoDict],
+        NycthemeralCycleConfig[NycthemeralCycleInfoDict],
+):
     """An augmented version of `NycthemeralCycleConfig` with the `LightingHours`
     added.
 

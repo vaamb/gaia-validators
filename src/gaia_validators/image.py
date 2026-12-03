@@ -74,6 +74,8 @@ class SerializableImage:
         if not path.exists():
             raise FileNotFoundError(path)
         array = cv2.imread(str(path))
+        if array is None:
+            raise RuntimeError(f"Could not read image from '{path}'")
         return cls(
             array=array,
             metadata=metadata or {},
@@ -107,7 +109,7 @@ class SerializableImage:
             format=elems[0].decode("utf8"),
         )
 
-    def serialize(self, compression_format: str | None = None) -> bytes:
+    def serialize(self, compression_format: str | None = None) -> bytes | bytearray:
         """Encode the Image as a bytes payload to send it via a dispatcher
 
         :return: A SerializableImage and its metadata encoded as a bytes payload
@@ -168,6 +170,8 @@ class SerializableImage:
         if not self.is_compressed:
             raise ValueError("Only compressed (non-raw) arrays can be uncompressed")
         array = cv2.imdecode(self.array, cv2.IMREAD_UNCHANGED)
+        if array is None:
+            raise RuntimeError("Uncompression failed")
         if inplace:
             self.array = array
             self.format = "raw"
@@ -204,7 +208,7 @@ class SerializableImage:
         return np.mean(
             (self.array.astype(np.float64) - other.array.astype(np.float64)) ** 2,
             dtype=np.float64,
-        )  # type: ignore
+        )
 
     def apply_rgb_formula(self, formula: str, inplace: bool = False) -> Self:
         if formula.count("/") > 1:
@@ -267,7 +271,7 @@ class SerializableImagePayload:
             data=[SerializableImage.deserialize(data) for data in elems[1:]]
         )
 
-    def serialize(self, compression_format: str | None = None) -> bytes:
+    def serialize(self, compression_format: str | None = None) -> bytes | bytearray:
         """Encode the Images payload as a bytes payload to send it via a dispatcher
 
         :return: A SerializableImage and its metadata encoded as a bytes payload

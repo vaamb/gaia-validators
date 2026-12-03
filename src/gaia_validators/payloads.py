@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime
 from enum import StrEnum
+import sys
 from typing import Any, NamedTuple, NotRequired, TypedDict
 from uuid import UUID, uuid4
 
@@ -17,6 +18,12 @@ from gaia_validators.models import (
     PlantConfigDict, safe_enum_from_name, SensorsData, SensorsDataDict, WeatherConfig,
     WeatherConfigDict,
 )
+
+if sys.version_info >= (3, 13):
+    # `typing.TypeVar` only supports `default` from Python 3.13
+    from typing import TypeVar
+else:
+    from typing_extensions import TypeVar
 
 
 # Broker payloads
@@ -81,7 +88,12 @@ class EcosystemPayloadDict(TypedDict):
     uid: str
 
 
-class EcosystemPayload(BaseModel[EcosystemPayloadDict]):
+_EcosystemPayloadDictT = TypeVar(
+    "_EcosystemPayloadDictT", bound=EcosystemPayloadDict, default=EcosystemPayloadDict, covariant=True,
+)
+
+
+class EcosystemPayload(BaseModel[_EcosystemPayloadDictT]):
     """Base payload for sharing data between Gaia and Ouranos.
 
     Payloads consist of the uid of the ecosystem and data.
@@ -102,7 +114,7 @@ class PlacesPayloadDict(EcosystemPayloadDict):
     data: list[PlaceDict]
 
 
-class PlacesPayload(BaseModel[PlacesPayloadDict], EcosystemPayload):
+class PlacesPayload(EcosystemPayload[PlacesPayloadDict]):
     """Payload to send 'Place' from Gaia to Ouranos."""
     data: list[Place]
 
@@ -113,7 +125,7 @@ class BaseInfoConfigPayloadDict(EcosystemPayloadDict):
     data: BaseInfoConfigDict
 
 
-class BaseInfoConfigPayload(BaseModel[BaseInfoConfigPayloadDict], EcosystemPayload):
+class BaseInfoConfigPayload(EcosystemPayload[BaseInfoConfigPayloadDict]):
     """Payload to send 'BaseInfoConfig' from Gaia to Ouranos."""
     data: BaseInfoConfig
 
@@ -123,7 +135,7 @@ class ManagementConfigPayloadDict(EcosystemPayloadDict):
     data: ManagementConfigDict
 
 
-class ManagementConfigPayload(BaseModel[ManagementConfigPayloadDict], EcosystemPayload):
+class ManagementConfigPayload(EcosystemPayload[ManagementConfigPayloadDict]):
     """Payload to send 'ManagementConfig' from Gaia to Ouranos."""
     data: ManagementConfig
 
@@ -133,7 +145,7 @@ class ChaosParametersPayloadDict(EcosystemPayloadDict):
     data: ChaosParametersDict
 
 
-class ChaosParametersPayload(BaseModel[ChaosParametersPayloadDict], EcosystemPayload):
+class ChaosParametersPayload(EcosystemPayload[ChaosParametersPayloadDict]):
     """Payload to send 'ChaosParameters' from Gaia to Ouranos."""
     data: ChaosParameters
 
@@ -143,7 +155,7 @@ class NycthemeralCycleConfigPayloadDict(EcosystemPayloadDict):
     data: NycthemeralCycleConfigDict
 
 
-class NycthemeralCycleConfigPayload(BaseModel[NycthemeralCycleConfigPayloadDict], EcosystemPayload):
+class NycthemeralCycleConfigPayload(EcosystemPayload[NycthemeralCycleConfigPayloadDict]):
     """Payload to send 'NycthemeralCycleConfig' from Gaia to Ouranos."""
     data: NycthemeralCycleConfig
 
@@ -153,7 +165,7 @@ class ClimateConfigPayloadDict(EcosystemPayloadDict):
     data: list[ClimateConfigDict]
 
 
-class ClimateConfigPayload(BaseModel[ClimateConfigPayloadDict], EcosystemPayload):
+class ClimateConfigPayload(EcosystemPayload[ClimateConfigPayloadDict]):
     """Payload to send a list of 'ClimateConfig' from Gaia to Ouranos."""
     data: list[ClimateConfig] = Field(default_factory=list)
 
@@ -163,7 +175,7 @@ class WeatherConfigPayloadDict(EcosystemPayloadDict):
     data: list[WeatherConfigDict]
 
 
-class WeatherConfigPayload(BaseModel[WeatherConfigPayloadDict], EcosystemPayload):
+class WeatherConfigPayload(EcosystemPayload[WeatherConfigPayloadDict]):
     """Payload to send a list of 'WeatherConfig' from Gaia to Ouranos."""
     data: list[WeatherConfig] = Field(default_factory=list)
 
@@ -173,7 +185,7 @@ class HardwareConfigPayloadDict(EcosystemPayloadDict):
     data: list[HardwareConfigDict]
 
 
-class HardwareConfigPayload(BaseModel[HardwareConfigPayloadDict], EcosystemPayload):
+class HardwareConfigPayload(EcosystemPayload[HardwareConfigPayloadDict]):
     """Payload to send a list of 'HardwareConfig' from Gaia to Ouranos."""
     data: list[HardwareConfig] = Field(default_factory=list)
 
@@ -183,7 +195,7 @@ class PlantConfigPayloadDict(EcosystemPayloadDict):
     data: list[PlantConfigDict]
 
 
-class PlantConfigPayload(BaseModel[PlantConfigPayloadDict], EcosystemPayload):
+class PlantConfigPayload(EcosystemPayload[PlantConfigPayloadDict]):
     """Payload to send a list of 'PlantConfig' from Gaia to Ouranos."""
     data: list[PlantConfig] = Field(default_factory=list)
 
@@ -194,7 +206,7 @@ class SensorsDataPayloadDict(EcosystemPayloadDict):
     data: SensorsDataDict
 
 
-class SensorsDataPayload(BaseModel[SensorsDataPayloadDict], EcosystemPayload):
+class SensorsDataPayload(EcosystemPayload[SensorsDataPayloadDict]):
     """Payload to send 'SensorsData' from Gaia to Ouranos."""
     data: SensorsData
 
@@ -204,7 +216,7 @@ class NycthemeralCycleInfoPayloadDict(EcosystemPayloadDict):
     data: NycthemeralCycleInfoDict
 
 
-class NycthemeralCycleInfoPayload(BaseModel[NycthemeralCycleInfoPayloadDict], EcosystemPayload):
+class NycthemeralCycleInfoPayload(EcosystemPayload[NycthemeralCycleInfoPayloadDict]):
     """Payload to send 'LightData' from Gaia to Ouranos."""
     data: NycthemeralCycleInfo
 
@@ -214,7 +226,7 @@ class LightDataPayloadDict(EcosystemPayloadDict):
     data: LightDataDict
 
 
-class LightDataPayload(BaseModel[LightDataPayloadDict], EcosystemPayload):
+class LightDataPayload(EcosystemPayload[LightDataPayloadDict]):
     """Payload to send 'LightData' from Gaia to Ouranos."""
     data: LightData
 
@@ -224,7 +236,7 @@ class ActuatorsDataPayloadDict(EcosystemPayloadDict):
     data: list[ActuatorStateRecord]
 
 
-class ActuatorsDataPayload(BaseModel[ActuatorsDataPayloadDict], EcosystemPayload):
+class ActuatorsDataPayload(EcosystemPayload[ActuatorsDataPayloadDict]):
     """Payload to send 'ActuatorsState' from Gaia to Ouranos."""
     data: list[ActuatorStateRecord] = Field(default_factory=list)
 
@@ -234,7 +246,7 @@ class HealthDataPayloadDict(EcosystemPayloadDict):
     data: HealthDataDict
 
 
-class HealthDataPayload(BaseModel[HealthDataPayloadDict], EcosystemPayload):
+class HealthDataPayload(EcosystemPayload[HealthDataPayloadDict]):
     """Payload to send 'HealthRecord' from Gaia to Ouranos."""
     data: HealthData
 
@@ -376,7 +388,13 @@ class BufferedActuatorRecord(NamedTuple):
     timestamp: datetime | None
 
 
-class BufferedDataPayload(BaseModel[BufferedDataPayloadDict]):
+_BufferedDataPayloadDictT = TypeVar(
+    "_BufferedDataPayloadDictT",
+    bound=BufferedDataPayloadDict, default=BufferedDataPayloadDict, covariant=True,
+)
+
+
+class BufferedDataPayload(BaseModel[_BufferedDataPayloadDictT]):
     """Payload to send a list of buffered data from Gaia to Ouranos.
 
     :arg data: a list of data (DB rows) that could not be sent before.
@@ -391,13 +409,14 @@ class BufferedSensorsDataPayloadDict(BufferedDataPayloadDict):
     data: list[BufferedSensorRecord]
 
 
-class BufferedSensorsDataPayload(BaseModel[BufferedSensorsDataPayloadDict], BufferedDataPayload):
+class BufferedSensorsDataPayload(BufferedDataPayload[BufferedSensorsDataPayloadDict]):
     """Payload to send a list of 'BufferedSensorRecord' from Gaia to Ouranos.
 
     :arg data: a list of 'BufferedSensorRecord' that could not be sent before.
     :arg uuid: the id of the transaction.
     """
-    data: list[BufferedSensorRecord]
+    # Valid ignore: pydantic field narrowed to one of the parent's union members
+    data: list[BufferedSensorRecord]  # ty: ignore[incompatible-mutable-override]
     uuid: UUID
 
 
@@ -412,13 +431,14 @@ class BufferedActuatorsStatePayloadDict(BufferedDataPayloadDict):
     data: list[BufferedActuatorRecord]
 
 
-class BufferedActuatorsStatePayload(BaseModel[BufferedActuatorsStatePayloadDict], BufferedDataPayload):
+class BufferedActuatorsStatePayload(BufferedDataPayload[BufferedActuatorsStatePayloadDict]):
     """Payload to send a list of 'BufferedActuatorRecord' from Gaia to Ouranos.
 
     :arg data: a list of 'BufferedActuatorRecord' that could not be sent before.
     :arg uuid: the id of the transaction.
     """
-    data: list[BufferedActuatorRecord]
+    # Valid ignore: pydantic field narrowed to one of the parent's union members
+    data: list[BufferedActuatorRecord]  # ty: ignore[incompatible-mutable-override]
     uuid: UUID
 
 
