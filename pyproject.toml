@@ -20,6 +20,12 @@ image = [
     "orjson>=3.8",
 ]
 
+[dependency-groups]
+qc = [
+    "ruff~=0.15.0",
+    "ty~=1.0.0",
+]
+
 test = [
     "pytest~=9.0",
 ]
