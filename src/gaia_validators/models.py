@@ -16,6 +16,7 @@ from typing import (
     Type,
     TypeAlias,
     TypedDict,
+    TYPE_CHECKING,
 )
 
 from pydantic import (
@@ -79,8 +80,8 @@ class LaxBaseModel(_BaseModel, Generic[DictT]):
         populate_by_name=True,
     )
 
-    def model_dump(self, **kwargs) -> DictT:
-        return super().model_dump(**kwargs)  # type: ignore[return-value]
+    if TYPE_CHECKING:
+        def model_dump(self, **kwargs) -> DictT: ... # ty: ignore[incompatible-method-override]
 
 
 class BaseModel(_BaseModel, Generic[DictT]):
@@ -90,8 +91,8 @@ class BaseModel(_BaseModel, Generic[DictT]):
         populate_by_name=True,
     )
 
-    def model_dump(self, **kwargs) -> DictT:
-        return super().model_dump(**kwargs)  # type: ignore[return-value]
+    if TYPE_CHECKING:
+        def model_dump(self, **kwargs) -> DictT: ...  # ty: ignore[incompatible-method-override]
 
 
 class Empty:
@@ -300,7 +301,7 @@ class ManagementConfig(BaseModel[ManagementConfigDict]):
         if isinstance(flag, int):
             flag = ManagementFlags(flag)
         payload = {management.name: True for management in flag}
-        return cls(**payload)  # type: ignore
+        return cls(**payload)
 
 
 # Actuator
@@ -562,7 +563,7 @@ class ActuatorCouple(BaseModel[ActuatorCoupleDict]):
     increase: str | None
     decrease: str | None
 
-    def __iter__(self) -> Iterator[str | None]:
+    def __iter__(self) -> Iterator[str | None]:  # ty: ignore[incompatible-method-override]
         return iter((self.increase, self.decrease))
 
     def items(self) -> ItemsView[str, str | None]:

@@ -107,7 +107,7 @@ class SerializableImage:
             format=elems[0].decode("utf8"),
         )
 
-    def serialize(self, compression_format: str | None = None) -> bytes:
+    def serialize(self, compression_format: str | None = None) -> bytes | bytearray:
         """Encode the Image as a bytes payload to send it via a dispatcher
 
         :return: A SerializableImage and its metadata encoded as a bytes payload
@@ -204,7 +204,7 @@ class SerializableImage:
         return np.mean(
             (self.array.astype(np.float64) - other.array.astype(np.float64)) ** 2,
             dtype=np.float64,
-        )  # type: ignore
+        )
 
     def apply_rgb_formula(self, formula: str, inplace: bool = False) -> Self:
         if formula.count("/") > 1:
@@ -267,7 +267,7 @@ class SerializableImagePayload:
             data=[SerializableImage.deserialize(data) for data in elems[1:]]
         )
 
-    def serialize(self, compression_format: str | None = None) -> bytes:
+    def serialize(self, compression_format: str | None = None) -> bytes | bytearray:
         """Encode the Images payload as a bytes payload to send it via a dispatcher
 
         :return: A SerializableImage and its metadata encoded as a bytes payload
