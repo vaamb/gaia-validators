@@ -74,6 +74,8 @@ class SerializableImage:
         if not path.exists():
             raise FileNotFoundError(path)
         array = cv2.imread(str(path))
+        if array is None:
+            raise RuntimeError(f"Could not read image from '{path}'")
         return cls(
             array=array,
             metadata=metadata or {},
@@ -168,6 +170,8 @@ class SerializableImage:
         if not self.is_compressed:
             raise ValueError("Only compressed (non-raw) arrays can be uncompressed")
         array = cv2.imdecode(self.array, cv2.IMREAD_UNCHANGED)
+        if array is None:
+            raise RuntimeError("Uncompression failed")
         if inplace:
             self.array = array
             self.format = "raw"
