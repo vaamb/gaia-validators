@@ -7,8 +7,6 @@ from typing import (
     Annotated,
     Any,
     Generic,
-    ItemsView,
-    Iterator,
     NamedTuple,
     NotRequired,
     Self,
@@ -553,48 +551,14 @@ Used by Gaia and Ouranos.
 """
 
 
-class ActuatorCoupleDict(TypedDict):
-    increase: DefaultValue | str | None
-    decrease: DefaultValue | str | None
-
-
-class ActuatorCouple(BaseModel[ActuatorCoupleDict]):
-    increase: DefaultableField = DEFAULT
-    decrease: DefaultableField = DEFAULT
-
-    def __iter__(self) -> Iterator[DefaultValue | str | None]:  # ty: ignore[incompatible-method-override]
-        return iter((self.increase, self.decrease))
-
-    def items(self) -> ItemsView[str, str | None]:
-        return self.__dict__.items()
-
-    @model_validator(mode="before")
-    @classmethod
-    def validate_model(cls, data: Any):
-        if "couple" in data:
-            if len(data["couple"]) != 2:
-                raise ValueError("ActuatorCouple's couple should be a tuple of length 2")
-            return {
-                "increase": data["couple"][0],
-                "decrease": data["couple"][1],
-            }
-        return data
-
-    @field_validator("increase", "decrease", mode="before")
-    @classmethod
-    def validate_increase_decrease(cls, value):
-        if isinstance(value, Enum):
-            return value.name
-        return value
-
-
 class AnonymousClimateConfigDict(TypedDict):
     """Cf. related BaseModel."""
     day: float
     night: float
     hysteresis: NotRequired[float]
     alarm: NotRequired[float | None]
-    linked_actuators: NotRequired[ActuatorCoupleDict | None]
+    linked_actuator_group_decrease: NotRequired[DefaultValue | str | None]
+    linked_actuator_group_increase: NotRequired[DefaultValue | str | None]
     linked_measure: NotRequired[str | None]
 
 
@@ -616,8 +580,24 @@ class AnonymousClimateConfig(BaseModel[_AnonymousClimateConfigDictT]):
     night: float
     hysteresis: float = 0.0
     alarm: float | None = None
-    linked_actuators: ActuatorCouple | None = None
+    linked_actuator_group_decrease: DefaultableField = DEFAULT
+    linked_actuator_group_increase: DefaultableField = DEFAULT
     linked_measure: str | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def flatten_linked_actuators(cls, data: Any) -> Any:
+        # Legacy format: `linked_actuators: {increase: ..., decrease: ...}`
+        if isinstance(data, dict) and "linked_actuators" in data:
+            data = dict(data)  # don't mutate the caller's dict
+            couple = data.pop("linked_actuators") or {}
+            for direction in ("increase", "decrease"):
+                if direction in couple:
+                    key = f"linked_actuator_group_{direction}"
+                    if key in data:
+                        raise ValueError(f"Got both 'linked_actuators' and '{key}'")
+                    data[key] = couple[direction]
+        return data
 
     @field_validator("day", "night", "hysteresis", mode="before")
     @classmethod
@@ -661,7 +641,7 @@ class AnonymousWeatherConfigDict(TypedDict):
     pattern: str
     duration: float
     level: NotRequired[float]
-    linked_actuator: NotRequired[DefaultValue | str | None]
+    linked_actuator_group: NotRequired[DefaultValue | str | None]
 
 
 _AnonymousWeatherConfigDictT = TypeVar(
@@ -683,7 +663,19 @@ class AnonymousWeatherConfig(BaseModel[_AnonymousWeatherConfigDictT]):
     pattern: str = Field(pattern=r"^(((\d+,)+\d+|(\d+(\/|-)\d+)|\d+|\*(\/\d+)?) ?){5}$")
     duration: float = Field(gt=0.0)
     level: float = Field(default=100.0, ge=0.0, le=100.0)
-    linked_actuator: DefaultableField = DEFAULT
+    linked_actuator_group: DefaultableField = DEFAULT
+
+    @model_validator(mode="before")
+    @classmethod
+    def rename_linked_actuator(cls, data: Any) -> Any:
+        # Legacy format: `linked_actuator: ...`, where None meant "default"
+        if isinstance(data, dict) and "linked_actuator" in data:
+            if "linked_actuator_group" in data:
+                raise ValueError("Got both 'linked_actuator' and 'linked_actuator_group'")
+            data = dict(data)  # don't mutate the caller's dict
+            linked_actuator = data.pop("linked_actuator")
+            data["linked_actuator_group"] = DEFAULT if linked_actuator is None else linked_actuator
+        return data
 
 
 class WeatherConfigDict(AnonymousWeatherConfigDict):
