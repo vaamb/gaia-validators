@@ -173,7 +173,7 @@ class TestWeather(TestCase):
         weather = gv.WeatherConfig(**weather_cfg)
 
         self.assertEqual(weather.level, 100.0)
-        self.assertEqual(weather.linked_actuator, None)
+        self.assertEqual(weather.linked_actuator, gv.DEFAULT)
 
     def test_regex(self):
         weather_cfg = self._get_weather_cfg()
