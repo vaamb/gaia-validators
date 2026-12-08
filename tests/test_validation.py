@@ -1,3 +1,4 @@
+from typing import Any
 from unittest import TestCase
 
 from pydantic_core import ValidationError
@@ -120,6 +121,36 @@ class TestClimate(TestCase):
         self.assertEqual(climate.linked_actuator_group_increase, "increase_uid")  # independent of decrease
         self.assertEqual(climate.linked_measure, None)
 
+    def test_legacy_linked_actuators(self):
+        climate_cfg = self._get_climate_cfg()
+        climate_cfg.pop("linked_actuator_group_decrease")
+        climate_cfg.pop("linked_actuator_group_increase")
+
+        # The old nested couple is flattened, a None inside it still means "no group"
+        climate_cfg["linked_actuators"] = {"increase": "heater", "decrease": None}
+        climate = gv.ClimateConfig.model_validate(climate_cfg)
+        self.assertEqual(climate.linked_actuator_group_increase, "heater")
+        self.assertEqual(climate.linked_actuator_group_decrease, None)
+        self.assertNotIn("linked_actuators", climate.model_dump())
+
+        # A direction missing from the couple gets the default group
+        climate_cfg["linked_actuators"] = {"decrease": "fan"}
+        climate = gv.ClimateConfig.model_validate(climate_cfg)
+        self.assertEqual(climate.linked_actuator_group_increase, gv.DEFAULT)
+        self.assertEqual(climate.linked_actuator_group_decrease, "fan")
+
+        # A None couple used to mean "default groups", not "no group"
+        climate_cfg["linked_actuators"] = None
+        climate = gv.ClimateConfig.model_validate(climate_cfg)
+        self.assertEqual(climate.linked_actuator_group_increase, gv.DEFAULT)
+        self.assertEqual(climate.linked_actuator_group_decrease, gv.DEFAULT)
+
+        # Both formats for the same direction are ambiguous
+        climate_cfg["linked_actuators"] = {"increase": "heater"}
+        climate_cfg["linked_actuator_group_increase"] = "heater"
+        with self.assertRaises(ValidationError):
+            gv.ClimateConfig.model_validate(climate_cfg)
+
     def test_parameter_name(self):
         climate_cfg = self._get_climate_cfg()
 
@@ -172,6 +203,27 @@ class TestWeather(TestCase):
 
         self.assertEqual(weather.level, 100.0)
         self.assertEqual(weather.linked_actuator_group, gv.DEFAULT)
+
+    def test_legacy_linked_actuator(self):
+        weather_cfg = self._get_weather_cfg()
+        weather_cfg.pop("linked_actuator_group")
+
+        # The old key is renamed
+        weather_cfg["linked_actuator"] = "fan"
+        weather = gv.WeatherConfig.model_validate(weather_cfg)
+        self.assertEqual(weather.linked_actuator_group, "fan")
+        self.assertNotIn("linked_actuator", weather.model_dump())
+
+        # An old None meant "default group", while a new None means "no group"
+        weather_cfg["linked_actuator"] = None
+        weather = gv.WeatherConfig.model_validate(weather_cfg)
+        self.assertEqual(weather.linked_actuator_group, gv.DEFAULT)
+
+        # Both keys are ambiguous
+        weather_cfg["linked_actuator"] = "fan"
+        weather_cfg["linked_actuator_group"] = "fan"
+        with self.assertRaises(ValidationError):
+            gv.WeatherConfig.model_validate(weather_cfg)
 
     def test_regex(self):
         weather_cfg = self._get_weather_cfg()
