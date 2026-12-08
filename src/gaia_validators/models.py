@@ -7,8 +7,6 @@ from typing import (
     Annotated,
     Any,
     Generic,
-    ItemsView,
-    Iterator,
     NamedTuple,
     NotRequired,
     Self,
