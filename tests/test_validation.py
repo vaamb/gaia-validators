@@ -165,7 +165,7 @@ class TestWeather(TestCase):
         weather_cfg = self._get_weather_cfg()
 
         weather_cfg.pop("level")
-        weather_cfg.pop("linked_actuator")
+        weather_cfg.pop("linked_actuator_group")
 
         weather = gv.WeatherConfig(**weather_cfg)
 
