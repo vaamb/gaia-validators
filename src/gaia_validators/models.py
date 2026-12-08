@@ -33,6 +33,9 @@ if sys.version_info >= (3, 13):
 else:
     from typing_extensions import TypeIs, TypeVar
 
+if sys.version_info < (3, 15):
+    from typing_extensions import sentinel
+
 
 PARAMETER_NAME_MAX_LENGTH: int = 24
 
@@ -95,24 +98,7 @@ class BaseModel(_BaseModel, Generic[DictT]):
         def model_dump(self, **kwargs) -> DictT: ...  # ty: ignore[incompatible-method-override]
 
 
-class Empty:
-    """A class for empty data/payload.
-
-    Used by Gaia.
-    """
-    _instance = None
-
-    def __new__(cls):
-        if not cls._instance:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
-
-empty = Empty()
-
-
-def is_empty(value: Any) -> TypeIs[Empty]:
-    return isinstance(value, Empty)
+EMPTY = sentinel("EMPTY")
 
 
 class MissingValue:
