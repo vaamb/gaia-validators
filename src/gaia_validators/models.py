@@ -21,7 +21,7 @@ from typing import (
 
 from pydantic import (
     BaseModel as _BaseModel, BeforeValidator, ConfigDict, Field, field_serializer,
-    field_validator, GetCoreSchemaHandler, MISSING, model_serializer, model_validator,
+    field_validator, GetCoreSchemaHandler, MISSING, model_serializer,
     SerializerFunctionWrapHandler, SerializationInfo, StringConstraints)
 from pydantic.dataclasses import dataclass
 from pydantic_core import core_schema, PydanticUseDefault
