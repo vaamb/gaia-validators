@@ -148,7 +148,7 @@ class TestWeather(TestCase):
             "pattern": "* * * * *",
             "duration": 300.0,
             "level": 75.0,
-            "linked_actuator": "increase_uid",
+            "linked_actuator_group": "increase_uid",
         }
 
     def test_base(self):
@@ -159,7 +159,7 @@ class TestWeather(TestCase):
         self.assertEqual(weather.pattern, "* * * * *")
         self.assertEqual(weather.duration, 300.0)
         self.assertEqual(weather.level, 75.0)
-        self.assertEqual(weather.linked_actuator, "increase_uid")
+        self.assertEqual(weather.linked_actuator_group, "increase_uid")
 
     def test_missing_values(self):
         weather_cfg = self._get_weather_cfg()
@@ -170,7 +170,7 @@ class TestWeather(TestCase):
         weather = gv.WeatherConfig(**weather_cfg)
 
         self.assertEqual(weather.level, 100.0)
-        self.assertEqual(weather.linked_actuator, gv.DEFAULT)
+        self.assertEqual(weather.linked_actuator_group, gv.DEFAULT)
 
     def test_regex(self):
         weather_cfg = self._get_weather_cfg()
