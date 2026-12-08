@@ -21,7 +21,7 @@ from typing import (
 
 from pydantic import (
     BaseModel as _BaseModel, BeforeValidator, ConfigDict, Field, field_serializer,
-    field_validator, GetCoreSchemaHandler, MISSING, model_serializer,
+    field_validator, GetCoreSchemaHandler, MISSING, model_serializer, model_validator,
     SerializerFunctionWrapHandler, SerializationInfo, StringConstraints)
 from pydantic.dataclasses import dataclass
 from pydantic_core import core_schema, PydanticUseDefault
@@ -586,6 +586,21 @@ class AnonymousClimateConfig(BaseModel[_AnonymousClimateConfigDictT]):
     linked_actuator_group_increase: DefaultableField = DEFAULT
     linked_measure: str | None = None
 
+    @model_validator(mode="before")
+    @classmethod
+    def flatten_linked_actuators(cls, data: Any) -> Any:
+        # Legacy format: `linked_actuators: {increase: ..., decrease: ...}`
+        if isinstance(data, dict) and "linked_actuators" in data:
+            data = dict(data)  # don't mutate the caller's dict
+            couple = data.pop("linked_actuators") or {}
+            for direction in ("increase", "decrease"):
+                if direction in couple:
+                    key = f"linked_actuator_group_{direction}"
+                    if key in data:
+                        raise ValueError(f"Got both 'linked_actuators' and '{key}'")
+                    data[key] = couple[direction]
+        return data
+
     @field_validator("day", "night", "hysteresis", mode="before")
     @classmethod
     def cast_as_float(cls, value):
@@ -651,6 +666,18 @@ class AnonymousWeatherConfig(BaseModel[_AnonymousWeatherConfigDictT]):
     duration: float = Field(gt=0.0)
     level: float = Field(default=100.0, ge=0.0, le=100.0)
     linked_actuator_group: DefaultableField = DEFAULT
+
+    @model_validator(mode="before")
+    @classmethod
+    def rename_linked_actuator(cls, data: Any) -> Any:
+        # Legacy format: `linked_actuator: ...`, where None meant "default"
+        if isinstance(data, dict) and "linked_actuator" in data:
+            if "linked_actuator_group" in data:
+                raise ValueError("Got both 'linked_actuator' and 'linked_actuator_group'")
+            data = dict(data)  # don't mutate the caller's dict
+            linked_actuator = data.pop("linked_actuator")
+            data["linked_actuator_group"] = DEFAULT if linked_actuator is None else linked_actuator
+        return data
 
 
 class WeatherConfigDict(AnonymousWeatherConfigDict):
