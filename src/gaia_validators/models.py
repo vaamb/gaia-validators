@@ -29,9 +29,9 @@ from pydantic_core import core_schema, PydanticUseDefault
 
 if sys.version_info >= (3, 13):
     # `typing.TypeVar` only supports `default` from Python 3.13
-    from typing import TypeIs, TypeVar
+    from typing import TypeVar
 else:
-    from typing_extensions import TypeIs, TypeVar
+    from typing_extensions import TypeVar
 
 if sys.version_info < (3, 15):
     from typing_extensions import sentinel
@@ -98,6 +98,50 @@ class BaseModel(_BaseModel, Generic[DictT]):
         def model_dump(self, **kwargs) -> DictT: ...  # ty: ignore[incompatible-method-override]
 
 
+DEFAULT_TOKEN = "<DEFAULT>"
+
+
+class DefaultValue:
+    """Sentinel meaning "use the default value". Serialized as `<DEFAULT>`.
+
+    Used by Gaia and Ouranos.
+    """
+
+    _instance = None
+
+    def __new__(cls):
+        if not cls._instance:
+            cls._instance = super().__new__(cls)
+        return cls._instance
+
+    def __repr__(self) -> str:
+        return DEFAULT_TOKEN
+
+    @classmethod
+    def __get_pydantic_core_schema__(
+        cls,
+        source_type: Any,
+        _: GetCoreSchemaHandler,
+    ) -> core_schema.CoreSchema:
+        # Only the exact token is accepted, and only on fields typed with DefaultValue
+        from_token = core_schema.no_info_after_validator_function(
+            lambda _: DEFAULT,
+            core_schema.literal_schema([DEFAULT_TOKEN]),
+        )
+        return core_schema.json_or_python_schema(
+            json_schema=from_token,
+            python_schema=core_schema.union_schema([
+                core_schema.is_instance_schema(cls),
+                from_token,
+            ]),
+            serialization=core_schema.plain_serializer_function_ser_schema(
+                lambda v: DEFAULT_TOKEN if v is DEFAULT else v,
+                when_used="json"
+            ),
+        )
+
+
+DEFAULT = DefaultValue()
 EMPTY = sentinel("EMPTY")
 MISSING = MISSING
 
