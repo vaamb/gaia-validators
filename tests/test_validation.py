@@ -87,10 +87,8 @@ class TestClimate(TestCase):
             "night": 20.0,
             "hysteresis": 2.0,
             "alarm": 5.0,
-            "linked_actuators": {
-                "increase": "increase_uid",
-                "decrease": "decrease_uid",
-            },
+            "linked_actuator_group_decrease": "decrease_uid",
+            "linked_actuator_group_increase": "increase_uid",
             "linked_measure": "°C",
         }
 
@@ -103,23 +101,22 @@ class TestClimate(TestCase):
         self.assertEqual(climate.night, 20.0)
         self.assertEqual(climate.hysteresis, 2.0)
         self.assertEqual(climate.alarm, 5.0)
-        self.assertEqual(
-            climate.linked_actuators,
-            gv.ActuatorCouple(increase="increase_uid", decrease="decrease_uid"))
+        self.assertEqual(climate.linked_actuator_group_decrease, "decrease_uid")
+        self.assertEqual(climate.linked_actuator_group_increase, "increase_uid")
         self.assertEqual(climate.linked_measure, "°C")
 
     def test_missing_values(self):
         climate_cfg = self._get_climate_cfg()
         climate_cfg.pop("hysteresis")
         climate_cfg.pop("alarm")
-        climate_cfg.pop("linked_actuators")
+        climate_cfg.pop("linked_actuator_group_decrease")
         climate_cfg.pop("linked_measure")
 
         climate = gv.ClimateConfig(**climate_cfg)
 
         self.assertEqual(climate.hysteresis, 0.0)
         self.assertEqual(climate.alarm, None)
-        self.assertEqual(climate.linked_actuators, None)
+        self.assertEqual(climate.linked_actuator_group_decrease, gv.DEFAULT)
         self.assertEqual(climate.linked_measure, None)
 
     def test_parameter_name(self):

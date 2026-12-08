@@ -553,48 +553,14 @@ Used by Gaia and Ouranos.
 """
 
 
-class ActuatorCoupleDict(TypedDict):
-    increase: DefaultValue | str | None
-    decrease: DefaultValue | str | None
-
-
-class ActuatorCouple(BaseModel[ActuatorCoupleDict]):
-    increase: DefaultableField = DEFAULT
-    decrease: DefaultableField = DEFAULT
-
-    def __iter__(self) -> Iterator[DefaultValue | str | None]:  # ty: ignore[incompatible-method-override]
-        return iter((self.increase, self.decrease))
-
-    def items(self) -> ItemsView[str, str | None]:
-        return self.__dict__.items()
-
-    @model_validator(mode="before")
-    @classmethod
-    def validate_model(cls, data: Any):
-        if "couple" in data:
-            if len(data["couple"]) != 2:
-                raise ValueError("ActuatorCouple's couple should be a tuple of length 2")
-            return {
-                "increase": data["couple"][0],
-                "decrease": data["couple"][1],
-            }
-        return data
-
-    @field_validator("increase", "decrease", mode="before")
-    @classmethod
-    def validate_increase_decrease(cls, value):
-        if isinstance(value, Enum):
-            return value.name
-        return value
-
-
 class AnonymousClimateConfigDict(TypedDict):
     """Cf. related BaseModel."""
     day: float
     night: float
     hysteresis: NotRequired[float]
     alarm: NotRequired[float | None]
-    linked_actuators: NotRequired[ActuatorCoupleDict | None]
+    linked_actuator_group_decrease: NotRequired[DefaultValue | str | None]
+    linked_actuator_group_increase: NotRequired[DefaultValue | str | None]
     linked_measure: NotRequired[str | None]
 
 
@@ -616,7 +582,8 @@ class AnonymousClimateConfig(BaseModel[_AnonymousClimateConfigDictT]):
     night: float
     hysteresis: float = 0.0
     alarm: float | None = None
-    linked_actuators: ActuatorCouple | None = None
+    linked_actuator_group_decrease: DefaultableField = DEFAULT
+    linked_actuator_group_increase: DefaultableField = DEFAULT
     linked_measure: str | None = None
 
     @field_validator("day", "night", "hysteresis", mode="before")
