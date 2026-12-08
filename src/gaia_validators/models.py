@@ -21,7 +21,7 @@ from typing import (
 
 from pydantic import (
     BaseModel as _BaseModel, BeforeValidator, ConfigDict, Field, field_serializer,
-    field_validator, GetCoreSchemaHandler, model_serializer, model_validator,
+    field_validator, GetCoreSchemaHandler, MISSING, model_serializer, model_validator,
     SerializerFunctionWrapHandler, SerializationInfo, StringConstraints)
 from pydantic.dataclasses import dataclass
 from pydantic_core import core_schema, PydanticUseDefault
@@ -32,6 +32,9 @@ if sys.version_info >= (3, 13):
     from typing import TypeIs, TypeVar
 else:
     from typing_extensions import TypeIs, TypeVar
+
+if sys.version_info < (3, 15):
+    from typing_extensions import sentinel
 
 
 PARAMETER_NAME_MAX_LENGTH: int = 24
@@ -95,58 +98,8 @@ class BaseModel(_BaseModel, Generic[DictT]):
         def model_dump(self, **kwargs) -> DictT: ...  # ty: ignore[incompatible-method-override]
 
 
-class Empty:
-    """A class for empty data/payload.
-
-    Used by Gaia.
-    """
-    _instance = None
-
-    def __new__(cls):
-        if not cls._instance:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
-
-empty = Empty()
-
-
-def is_empty(value: Any) -> TypeIs[Empty]:
-    return isinstance(value, Empty)
-
-
-class MissingValue:
-    """A sentinel class to mark for missing value in update payloads
-
-    Used by Ouranos.
-    """
-    _instance = None
-
-    def __new__(cls):
-        if not cls._instance:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
-    def __repr__(self):
-        return "<MISSING_VALUE>"
-
-    @classmethod
-    def __get_pydantic_core_schema__(
-            cls,
-            source_type: Any,
-            _: GetCoreSchemaHandler,
-    ) -> core_schema.CoreSchema:
-        return core_schema.is_instance_schema(
-            cls=source_type,
-            serialization=core_schema.to_string_ser_schema(),
-        )
-
-
-missing = MissingValue()
-
-
-def is_missing(value: Any) -> TypeIs[MissingValue]:
-    return isinstance(value, MissingValue)
+EMPTY = sentinel("EMPTY")
+MISSING = MISSING
 
 
 @dataclass(frozen=True)
