@@ -119,7 +119,7 @@ class TestClimate(TestCase):
         self.assertEqual(climate.alarm, None)
         self.assertEqual(climate.linked_actuator_group_decrease, gv.DEFAULT)
         self.assertEqual(climate.linked_actuator_group_increase, "increase_uid")  # independent of decrease
-        self.assertEqual(climate.linked_measure, None)
+        self.assertEqual(climate.linked_measure, gv.DEFAULT)
 
     def test_legacy_linked_actuators(self):
         climate_cfg = self._get_climate_cfg()
