@@ -559,7 +559,7 @@ class AnonymousClimateConfigDict(TypedDict):
     alarm: NotRequired[float | None]
     linked_actuator_group_decrease: NotRequired[DefaultValue | str | None]
     linked_actuator_group_increase: NotRequired[DefaultValue | str | None]
-    linked_measure: NotRequired[str | None]
+    linked_measure: NotRequired[DefaultValue | str]
 
 
 _AnonymousClimateConfigDictT = TypeVar(
@@ -582,7 +582,7 @@ class AnonymousClimateConfig(BaseModel[_AnonymousClimateConfigDictT]):
     alarm: float | None = None
     linked_actuator_group_decrease: DefaultableField = DEFAULT
     linked_actuator_group_increase: DefaultableField = DEFAULT
-    linked_measure: str | None = None
+    linked_measure: DefaultValue | str = DEFAULT
 
     @model_validator(mode="before")
     @classmethod
@@ -598,18 +598,6 @@ class AnonymousClimateConfig(BaseModel[_AnonymousClimateConfigDictT]):
                         raise ValueError(f"Got both 'linked_actuators' and '{key}'")
                     data[key] = couple[direction]
         return data
-
-    @field_validator("day", "night", "hysteresis", mode="before")
-    @classmethod
-    def cast_as_float(cls, value):
-        return float(value)
-
-    @field_validator("alarm", mode="before")
-    @classmethod
-    def cast_as_float_or_none(cls, value):
-        if value is None:
-            return None
-        return float(value)
 
 
 class ClimateConfigDict(AnonymousClimateConfigDict):
