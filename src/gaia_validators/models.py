@@ -599,6 +599,13 @@ class AnonymousClimateConfig(BaseModel[_AnonymousClimateConfigDictT]):
                     data[key] = couple[direction]
         return data
 
+    @field_validator("linked_measure", mode="before")
+    @classmethod
+    def parse_linked_measure(cls, value):
+        if value is None:
+            return DEFAULT
+        return value
+
 
 class ClimateConfigDict(AnonymousClimateConfigDict):
     """Cf. related BaseModel."""
