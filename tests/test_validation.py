@@ -162,9 +162,13 @@ class TestClimate(TestCase):
         climate_cfg["parameter"] = "pH"
         self.assertEqual(gv.ClimateConfig(**climate_cfg).parameter, "ph")
 
+        # Spaces are replaced by underscores
+        climate_cfg["parameter"] = "water temperature"
+        self.assertEqual(gv.ClimateConfig(**climate_cfg).parameter, "water_temperature")
+
         too_long = "a" * (gv.PARAMETER_NAME_MAX_LENGTH + 1)
         too_short = "a"
-        for invalid_name in ("", "water temperature", "2nd_probe", "_ph", too_short, too_long):
+        for invalid_name in ("", "water-temperature", "2nd_probe", "_ph", too_short, too_long):
             climate_cfg["parameter"] = invalid_name
             with self.assertRaises(ValidationError, msg=invalid_name):
                 gv.ClimateConfig(**climate_cfg)
@@ -249,7 +253,11 @@ class TestWeather(TestCase):
         weather_cfg["parameter"] = "Feeding"
         self.assertEqual(gv.WeatherConfig(**weather_cfg).parameter, "feeding")
 
+        # Spaces are replaced by underscores
         weather_cfg["parameter"] = "wind gust"
+        self.assertEqual(gv.WeatherConfig(**weather_cfg).parameter, "wind_gust")
+
+        weather_cfg["parameter"] = "wind-gust"
         with self.assertRaises(ValidationError):
             gv.WeatherConfig(**weather_cfg)
 
