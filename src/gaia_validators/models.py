@@ -520,7 +520,7 @@ SkyConfig = NycthemeralCycleConfig
 def _format_parameter_name(value: Any) -> Any:
     if isinstance(value, str):
         value = value.lower()
-        value.replace(" ", "_")
+        value = value.replace(" ", "_")
     return value
 
 
