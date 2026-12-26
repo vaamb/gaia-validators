@@ -305,13 +305,17 @@ class ManagementConfig(BaseModel[ManagementConfigDict]):
 class ActuatorMode(StrEnum):
     """Actuator management mode.
 
-    If automatic, the actuator is managed by one or more ecosystem subroutine.
-    If manual, the actuator status has been overriden manually (via a request
+    If `automatic`, the actuator is managed by the climate or light subroutine.
+    If `scheduled`, the actuator is currently in use by the weather or the health
+    subroutine.
+    If `manual`, the actuator status has been overridden manually (via a request
     coming from Ouranos).
+    The order of precedence is `manual` > `scheduled` > `automatic`.
 
     Used by Gaia and Ouranos.
     """
     automatic = "automatic"
+    scheduled = "scheduled"
     manual = "manual"
 
 
