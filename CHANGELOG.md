@@ -2,6 +2,14 @@
 
 ---
 
+## Unreleased
+
+### Added
+- `ActuatorMode.scheduled`, for the actuators in use by the weather or the health subroutine.
+  The order of precedence is `manual` > `scheduled` > `automatic` (#64)
+
+---
+
 ## 0.15.0 — 2026-12-26
 
 ### Added
