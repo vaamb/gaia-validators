@@ -561,8 +561,9 @@ class AnonymousClimateConfigDict(TypedDict):
     night: float
     hysteresis: NotRequired[float]
     alarm: NotRequired[float | None]
-    linked_actuator_group_decrease: NotRequired[DefaultValue | str | None]
-    linked_actuator_group_increase: NotRequired[DefaultValue | str | None]
+    linked_actuator_group_decrease: NotRequired[DefaultableField]
+    linked_actuator_group_increase: NotRequired[DefaultableField]
+    linked_sensor_group: NotRequired[DefaultableField]
     linked_measure: NotRequired[DefaultValue | str]
 
 
@@ -579,6 +580,16 @@ class AnonymousClimateConfig(BaseModel[_AnonymousClimateConfigDictT]):
 
     Rem: AnonymousClimateConfig does not store the parameter name and should
     only be used when its named is linked to the config (for ex: in a dict)
+
+    linked_actuator_group_increase and linked_actuator_group_decrease are the
+    groups of the actuators used to raise and to lower the parameter. `DEFAULT`
+    means the default group Gaia has for this parameter and direction, if any,
+    and `None` no actuator, in which case the parameter is not regulated in this
+    direction.
+
+    linked_sensor_group is the group of the sensors regulating the parameter.
+    `DEFAULT` means any sensor taking the linked measure, and `None` no sensor,
+    in which case the parameter is not regulated.
     """
     day: float
     night: float
@@ -586,6 +597,7 @@ class AnonymousClimateConfig(BaseModel[_AnonymousClimateConfigDictT]):
     alarm: float | None = None
     linked_actuator_group_decrease: DefaultableField = DEFAULT
     linked_actuator_group_increase: DefaultableField = DEFAULT
+    linked_sensor_group: DefaultableField = DEFAULT
     linked_measure: DefaultValue | str = DEFAULT
 
     @model_validator(mode="before")
@@ -640,7 +652,7 @@ class AnonymousWeatherConfigDict(TypedDict):
     pattern: str
     duration: float
     level: NotRequired[float]
-    linked_actuator_group: NotRequired[DefaultValue | str | None]
+    linked_actuator_group: NotRequired[DefaultableField]
 
 
 _AnonymousWeatherConfigDictT = TypeVar(
