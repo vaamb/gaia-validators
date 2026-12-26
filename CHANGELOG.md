@@ -7,6 +7,9 @@
 ### Added
 - `ActuatorMode.scheduled`, for the actuators in use by the weather or the health subroutine.
   The order of precedence is `manual` > `scheduled` > `automatic` (#64)
+- `linked_sensor_group` field in `{Anonymous}ClimateConfig`: the group of the sensors
+  regulating the parameter. `DEFAULT` (the default) means any sensor taking the linked
+  measure, and `None` no sensor (#65)
 
 ---
 
